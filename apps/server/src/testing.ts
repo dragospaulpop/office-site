@@ -1,11 +1,18 @@
 // apps/server/src/testing.ts — what the tests share: a password, the fixture users, signing in
 import { WEB } from "./auth";
+import { db } from "./db";
+import { users } from "./db/schema";
 import app from "./index";
 
 export const PASSWORD = "test-only-password"; // the seed's, for office_test only
 export const IRINA = "irina.matei@example.com"; // the admin
 export const ANDREI = "andrei.ionescu@example.com"; // a field worker
 export const MARIA = "maria.stan@example.com"; // another field worker
+
+// the seeded users start unverified (step 5): files that only need them signed in verify them all
+export async function verifyEveryone() {
+  await db.update(users).set({ emailVerified: true });
+}
 
 // Better Auth's sign-in: POST /api/auth/sign-in/email
 export const signIn = (email: string, password = PASSWORD) =>

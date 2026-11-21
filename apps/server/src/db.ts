@@ -1,22 +1,18 @@
-// apps/server/src/db.ts — the one connection to the database file, opened once
-import { Database } from "bun:sqlite";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { drizzle } from "drizzle-orm/bun-sqlite";
+// apps/server/src/db.ts — the one connection pool to Postgres, opened once
+import { drizzle } from "drizzle-orm/node-postgres";
 
-// apps/server/data/, wherever the command was started from
-const folder = join(import.meta.dir, "../data");
-mkdirSync(folder, { recursive: true });
+// DATABASE_URL in apps/server/.env: compose's Postgres, or Neon's connection string
+if (!Bun.env.DATABASE_URL) {
+  throw new Error("Set DATABASE_URL in apps/server/.env: copy .env.example");
+}
+const url = new URL(Bun.env.DATABASE_URL);
+// bun test sets NODE_ENV=test: the tests get the database next door, never the app's
+if (Bun.env.NODE_ENV === "test") {
+  url.pathname = "/office_test";
+}
 
-// bun test sets NODE_ENV=test: tests get a fresh, empty database in memory
-const file =
-  Bun.env.NODE_ENV === "test" ? ":memory:" : join(folder, "office.sqlite");
-
-const sqlite = new Database(file, { create: true, strict: true });
-// readers do not wait for the writer; see the course's WAL slide
-sqlite.run("PRAGMA journal_mode = WAL;");
-// SQLite ignores REFERENCES unless every connection turns this on
-sqlite.run("PRAGMA foreign_keys = ON;");
-
-// Drizzle on top of the same connection; createdAt in code, created_at in SQL
-export const db = drizzle({ casing: "snake_case", client: sqlite });
+// a pool of connections (node-postgres); createdAt in code, created_at in SQL
+export const db = drizzle({
+  casing: "snake_case",
+  connection: url.toString(),
+});

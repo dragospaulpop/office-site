@@ -4,7 +4,7 @@ import { defineConfig } from "drizzle-kit";
 export default defineConfig({
   // createdAt in TypeScript, created_at in the database
   casing: "snake_case",
-  dialect: "sqlite",
+  dialect: "postgresql",
   out: "./drizzle",
   schema: "./src/db/schema.ts",
 });

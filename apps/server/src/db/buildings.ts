@@ -6,8 +6,13 @@ import { db } from "../db";
 import { iso } from "./iso";
 import { buildings } from "./schema";
 
-// the contract's columns: never the search column, which is Postgres's, not the API's
-const { search: _search, ...building } = getTableColumns(buildings);
+// the contract's columns: never the search column, which is Postgres's, not the API's,
+// and not the photo's file name, which only the photo routes read
+const {
+  search: _search,
+  photo: _photo,
+  ...building
+} = getTableColumns(buildings);
 
 // one page; the id breaks ties, so two pages never share a row
 export async function listBuildings({
@@ -36,6 +41,32 @@ export async function createBuilding(
     throw new Error("INSERT … RETURNING gave back no row");
   }
   return iso(created);
+}
+
+// one building and its photo's file name (or null); undefined when there is no such building
+export async function getBuilding(id: string) {
+  const [row] = await db
+    .select({ ...building, photo: buildings.photo })
+    .from(buildings)
+    .where(eq(buildings.id, id));
+  if (!row) {
+    return;
+  }
+  const { photo, ...found } = row;
+  return { building: iso(found), photo };
+}
+
+// the stored photo's file name, or null; undefined when there is no such building
+export async function getPhoto(id: string) {
+  const [row] = await db
+    .select({ photo: buildings.photo })
+    .from(buildings)
+    .where(eq(buildings.id, id));
+  return row?.photo;
+}
+
+export async function setPhoto(id: string, photo: string) {
+  await db.update(buildings).set({ photo }).where(eq(buildings.id, id));
 }
 
 // the number of rows deleted: 0 when there was no such building

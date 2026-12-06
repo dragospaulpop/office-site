@@ -51,7 +51,7 @@ export const buildingQuery = (id: string) =>
         throw await apiError(res, `GET /api/buildings/${id}`);
       }
       return (await res.json()) as Building & {
-        photoStatus: "none" | "processing" | "ready";
+        photoStatus: "none" | "processing" | "ready" | "failed";
       };
     },
     queryKey: ["buildings", id],

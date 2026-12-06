@@ -7,6 +7,7 @@ if (!url) {
   throw new Error("Set REDIS_URL in apps/server/.env: copy .env.example");
 }
 
+export const REDIS_URL = url;
 // Redis down: a command throws at once (enableOfflineQueue: false) instead of waiting in a
 // queue with the request; the client keeps reconnecting (Bun gives up after 20 tries
 // otherwise) and works again as soon as Redis is back

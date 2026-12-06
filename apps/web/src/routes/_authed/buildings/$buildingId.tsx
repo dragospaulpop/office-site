@@ -30,11 +30,21 @@ export const Route = createFileRoute("/_authed/buildings/$buildingId")({
   ),
 });
 
+// what the page says when there is no photo to show; only "processing" asks again
+const NO_PHOTO = {
+  failed: "The photo could not be processed. Upload another.",
+  none: "No photo yet.",
+  processing: "Processing…",
+};
+
 function BuildingPage() {
   const { buildingId } = Route.useParams();
-  const { data: building, dataUpdatedAt } = useSuspenseQuery(
-    buildingQuery(buildingId)
-  );
+  const { data: building, dataUpdatedAt } = useSuspenseQuery({
+    ...buildingQuery(buildingId),
+    // while the worker strips the photo: ask again every 2 s, until it is ready
+    refetchInterval: (query) =>
+      query.state.data?.photoStatus === "processing" ? 2000 : false,
+  });
   const { me } = Route.useRouteContext();
   return (
     <>
@@ -59,11 +69,7 @@ function BuildingPage() {
               width={512}
             />
           ) : (
-            <p>
-              {building.photoStatus === "processing"
-                ? "Processing…"
-                : "No photo yet."}
-            </p>
+            <p>{NO_PHOTO[building.photoStatus]}</p>
           )}
         </CardContent>
       </Card>

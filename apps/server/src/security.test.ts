@@ -4,7 +4,14 @@ import { migrate } from "../scripts/migrate";
 import { seed } from "../scripts/seed";
 import { WEB } from "./auth";
 import app from "./index";
-import { cookieOf, IRINA, PASSWORD, signIn, verifyEveryone } from "./testing";
+import {
+  cookieOf,
+  IRINA,
+  PASSWORD,
+  request,
+  signIn,
+  verifyEveryone,
+} from "./testing";
 
 const EVIL = "http://evil.example";
 // the docs page's one inline script, the one its CSP names by hash
@@ -55,7 +62,7 @@ test("a preflight from the web app is answered; from another origin, it is not",
 });
 
 const fromOrigin = (path: string, origin: string, init: RequestInit = {}) =>
-  app.request(path, {
+  request(path, {
     ...init,
     headers: { ...init.headers, Origin: origin },
     method: "POST",

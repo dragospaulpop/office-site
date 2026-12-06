@@ -6,7 +6,6 @@ import { seed } from "../scripts/seed";
 import { auth } from "./auth";
 import { db } from "./db";
 import { account, users } from "./db/schema";
-import app from "./index";
 import { sent } from "./mail";
 import {
   as,
@@ -14,6 +13,7 @@ import {
   IRINA,
   PASSWORD,
   postJson,
+  request,
   signIn,
   verifyEveryone,
 } from "./testing";
@@ -49,7 +49,7 @@ test("an invitation creates a user with no password, and mails them a link to se
 
   // the link: Better Auth checks the token and sends the browser to the web app's page
   const link = new URL(mail?.text.match(LINK)?.[0] ?? "");
-  const opened = await app.request(link.pathname + link.search);
+  const opened = await request(link.pathname + link.search);
   expect(opened.status).toBe(302);
   const page = new URL(opened.headers.get("location") ?? "");
   expect(page.origin + page.pathname).toBe(
@@ -58,7 +58,7 @@ test("an invitation creates a user with no password, and mails them a link to se
   const token = page.searchParams.get("token") ?? "";
 
   // the page sends the new password with the token: the account is made, the address verified
-  const set = await app.request(
+  const set = await request(
     "/api/auth/reset-password",
     postJson({ newPassword: "my-own-password", token })
   );
@@ -68,7 +68,7 @@ test("an invitation creates a user with no password, and mails them a link to se
   expect((await signIn(NEW.email, "my-own-password")).status).toBe(200);
 
   // the link works once
-  const again = await app.request(
+  const again = await request(
     "/api/auth/reset-password",
     postJson({ newPassword: "another-password", token })
   );

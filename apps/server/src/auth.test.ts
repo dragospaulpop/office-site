@@ -5,7 +5,6 @@ import { migrate } from "../scripts/migrate";
 import { seed } from "../scripts/seed";
 import { db } from "./db";
 import { account, users } from "./db/schema";
-import app from "./index";
 import {
   ANDREI,
   as,
@@ -13,6 +12,7 @@ import {
   IRINA,
   PASSWORD,
   postJson,
+  request,
   signIn,
   verifyEveryone,
 } from "./testing";
@@ -105,7 +105,7 @@ test("sign-out deletes the session: the same cookie opens nothing after", async 
 });
 
 test("there is no sign-up: an admin adds people", async () => {
-  const res = await app.request(
+  const res = await request(
     "/api/auth/sign-up/email",
     postJson({ email: "me@example.com", name: "Me", password: "my-password" })
   );

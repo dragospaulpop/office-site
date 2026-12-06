@@ -1,7 +1,7 @@
 // src/index.tsx — the office site
 
 import { readdir } from "node:fs/promises";
-import { serveStatic } from "@hono/bun";
+import { getConnInfo, serveStatic } from "@hono/bun";
 import { Scalar } from "@scalar/hono-api-reference";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -131,7 +131,14 @@ app.get("/teapot", (c) => {
 app.get("/home", (c) => c.redirect("/"));
 
 // every /api/auth/* request is Better Auth's: sign-in/email, sign-out, get-session, …
-app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+// Better Auth counts sign-ins per address, read from X-Forwarded-For, which any client can
+// send: so we write it ourselves, from the socket. (Behind a real proxy, drop this and list
+// the proxy in Better Auth's advanced.ipAddress.trustedProxies.)
+app.on(["GET", "POST"], "/api/auth/*", (c) => {
+  const req = new Request(c.req.raw);
+  req.headers.set("X-Forwarded-For", getConnInfo(c).remote.address ?? "");
+  return auth.handler(req);
+});
 app.route("/api/buildings", buildingsApi);
 app.route("/api/entrances", entrancesApi);
 app.route("/api/surveys", surveysApi);
